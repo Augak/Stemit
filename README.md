@@ -1,14 +1,12 @@
-![STEMIT project banner](docs/presentation-banner.svg)
-
-> On-device vocal and instrumental separation.
-
-**Technology:** Kotlin • Android • ONNX Runtime.
-
----
+![Stemit project banner](docs/presentation-banner.svg)
 
 # Stemit
 
 A focused Android vocal and instrumental separator. The Android application source, build instructions, privacy summary and third-party notices are in the [Stemit directory](Stemit/).
+
+**Technology:** Kotlin • Android • ONNX Runtime.
+
+---
 
 - [Download releases](https://github.com/Augak/Stemit/releases)
 - [Application documentation](Stemit/README.md)
