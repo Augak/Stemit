@@ -41,6 +41,37 @@ class SeparationEngineIntegrationTest {
         assertEquals("Duration should remain close to the source", durationSeconds.toFloat(), result.durationSeconds, 0.08f)
         assertEquals("WAV header should be valid", "RIFF", result.vocalsFile.inputStream().use { String(it.readNBytes(4)) })
         assertEquals("WAV header should be valid", "RIFF", result.instrumentalFile.inputStream().use { String(it.readNBytes(4)) })
+
+        // Correctly sized but silent WAV files are not a successful separation.
+        val combinedEnergy = readPcmAbsoluteEnergy(result.vocalsFile) +
+            readPcmAbsoluteEnergy(result.instrumentalFile)
+        assertTrue("At least one output stem must contain non-silent audio", combinedEnergy > 0L)
+        assertTrue("Temporary decoded PCM must be removed after separation", !File(output, "source-44100.pcm").exists())
+    }
+
+    private fun readPcmAbsoluteEnergy(file: File): Long {
+        return file.inputStream().use { input ->
+            var remainingHeader = 44
+            while (remainingHeader > 0) {
+                val skipped = input.skip(remainingHeader.toLong()).toInt()
+                if (skipped <= 0) error("Unable to read WAV header from " + file.name)
+                remainingHeader -= skipped
+            }
+            val bytes = ByteArray(8192)
+            var energy = 0L
+            while (true) {
+                val count = input.read(bytes)
+                if (count < 0) break
+                var index = 0
+                while (index + 1 < count) {
+                    val sample = ((bytes[index].toInt() and 0xff) or
+                        ((bytes[index + 1].toInt() and 0xff) shl 8)).toShort().toInt()
+                    energy += kotlin.math.abs(sample).toLong()
+                    index += 2
+                }
+            }
+            energy
+        }
     }
 
     private fun writeTestWave(file: File, frames: Int, sampleRate: Int) {
