@@ -58,7 +58,8 @@ class ModelManager(private val context: Context) {
             if (connection.responseCode !in 200..299) {
                 throw IllegalStateException("Model download failed: HTTP ${connection.responseCode}")
             }
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: MODEL_BYTES
+            val declaredLength = connection.contentLengthLong
+            val total = declaredLength.takeIf { it > 0 } ?: MODEL_BYTES
             connection.inputStream.use { input ->
                 FileOutputStream(temp).use { output ->
                     val buffer = ByteArray(256 * 1024)
@@ -76,6 +77,13 @@ class ModelManager(private val context: Context) {
             }
             if (temp.length() < 50_000_000L) {
                 throw IllegalStateException("Downloaded model is incomplete (${temp.length()} bytes).")
+            }
+            // A successful HTTP response can still end prematurely. Never install a
+            // truncated model when the server supplied an authoritative byte count.
+            if (declaredLength > 0L && temp.length() != declaredLength) {
+                throw IllegalStateException(
+                    "Model download was incomplete: received ${temp.length()} of $declaredLength bytes. Try again."
+                )
             }
             if (modelFile.exists() && !modelFile.delete()) {
                 throw IllegalStateException("Unable to replace the old model file.")
