@@ -48,14 +48,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -memory 2048
-          script: |
-            if gradle -p Stemit :app:connectedDebugAndroidTest --stacktrace; then
-              exit 0
-            else
-              test_status=$?
-              adb logcat -d -t 5000 > "$RUNNER_TEMP/stemit-logcat.txt" || true
-              exit "$test_status"
-            fi
+          script: gradle -p Stemit :app:connectedDebugAndroidTest --stacktrace || { test_status=$?; adb logcat -d -t 5000 > "$RUNNER_TEMP/stemit-logcat.txt" || true; exit "$test_status"; }
 
       - name: Upload Android test diagnostics
         if: failure()
