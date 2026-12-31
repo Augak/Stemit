@@ -55,8 +55,13 @@ class ModelManager(private val context: Context) {
         }
         try {
             connection.connect()
-            if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("Model download failed: HTTP ${connection.responseCode}")
+            val responseCode = connection.responseCode
+            // A 206 response is only one byte range, not proof that the complete
+            // ONNX artifact was delivered. Do not install range responses as models.
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException(
+                    "Model download failed: expected HTTP 200, received HTTP $responseCode."
+                )
             }
             val declaredLength = connection.contentLengthLong
             val total = declaredLength.takeIf { it > 0 } ?: MODEL_BYTES
